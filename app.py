@@ -35,6 +35,13 @@ st.set_page_config(
     page_icon="🪙",
     layout="wide",
 )
+st.html(
+    "<style>"
+    '[data-testid="stMetric"] [data-testid="stMetricValue"], '
+    '[data-testid="stMetric"] [data-testid="stMetricValue"] p '
+    "{ font-size: clamp(1.4rem, 1.85vw, 1.95rem); }"
+    "</style>"
+)
 
 
 @st.cache_data
