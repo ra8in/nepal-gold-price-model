@@ -2,7 +2,7 @@
 
 Nepal's daily gold price is published each morning by **FENEGOSIDA** (Federation of Nepal Gold & Silver Dealers' Association) with no published formula. This project builds its own dataset from four public sources, reconstructs the theoretical "fair" price from first principles, and lets buyers see how wide the local premium is and why it moves.
 
-**Live app →** https://nepal-gold-price-model-6rddwnxbjqmnz3w9pdhpfr.streamlit.app/
+**Live app →** https://nepal-gold-price-model.streamlit.app/
 
 ---
 
