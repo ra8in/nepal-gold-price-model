@@ -11,6 +11,8 @@ Output: data/world_gold.csv   (date, usd_per_oz)
 """
 
 import os
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import yfinance as yf
@@ -18,6 +20,7 @@ import yfinance as yf
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_CSV = os.path.join(ROOT, "data", "world_gold.csv")
 START = "2013-01-01"
+NPT = ZoneInfo("Asia/Kathmandu")
 
 
 def run():
@@ -36,8 +39,10 @@ def run():
     df.columns = ["date", "usd_per_oz"]
     df["date"] = pd.to_datetime(df["date"]).dt.normalize()
 
-    # Forward-fill weekends and US holidays so every Nepali trading day has a match
-    full_index = pd.date_range(START, df["date"].max(), freq="D")
+    # Forward-fill weekends, US holidays, and Nepal's Sunday trading days up to today (NPT)
+    today_npt = pd.Timestamp(datetime.now(NPT).date())
+    end_date = max(df["date"].max(), today_npt)
+    full_index = pd.date_range(START, end_date, freq="D")
     df = (
         df.set_index("date")
         .reindex(full_index)

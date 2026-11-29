@@ -283,12 +283,19 @@ equiv_text = f"{qty / TOLA_GRAMS:.2f} tolas" if is_gram else f"{qty * TOLA_GRAMS
 st.sidebar.caption(f"Showing prices **{scope_label}** ({qty_label} = {equiv_text}).")
 total_scale = scale * qty
 
-# Auto-build gold.db on cloud deploy if CSVs are present in the repo
-if not os.path.exists(DB_PATH) and os.path.exists(os.path.join(ROOT, "data", "fenegosida_raw.csv")):
-    from src import analyse, build_db
+# Auto-build (or refresh) gold.db on cloud deploy whenever CSVs are newer than gold.db
+source_csvs = [
+    os.path.join(ROOT, "data", name)
+    for name in ("fenegosida_raw.csv", "nrb_exchange_rate.csv", "world_gold.csv", "policy_changes.csv")
+]
+if os.path.exists(source_csvs[0]):
+    db_time = os.path.getmtime(DB_PATH) if os.path.exists(DB_PATH) else 0.0
+    latest_csv_time = max(os.path.getmtime(p) for p in source_csvs if os.path.exists(p))
+    if latest_csv_time > db_time:
+        from src import analyse, build_db
 
-    build_db.run()
-    analyse.run()
+        build_db.run()
+        analyse.run()
 
 db_mtime = os.path.getmtime(DB_PATH) if os.path.exists(DB_PATH) else 0.0
 df = load_table("analysis", date_cols=["date"], db_mtime=db_mtime)

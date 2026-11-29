@@ -12,11 +12,13 @@ Output: data/raw/fenegosida/YYYY-MM.json   (one raw JSON file per month)
         data/fenegosida_raw.csv            (date, price_per_tola)
 """
 
+import argparse
 import csv
 import json
 import os
 import time
-from datetime import date
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -26,6 +28,7 @@ OUT_CSV = os.path.join(ROOT, "data", "fenegosida_raw.csv")
 
 API_URL = "https://api.fenegosida.org/api/website/v1/Dashboard/monthwisehistory"
 HEADERS = {"User-Agent": "nepal-gold-research/1.0 (student finance project)"}
+NPT = ZoneInfo("Asia/Kathmandu")
 
 # FENEGOSIDA's public database starts at id=1 in March 2013
 START_YEAR = 2013
@@ -96,15 +99,35 @@ def extract_tola_rates(records):
     return rows
 
 
-def run():
-    os.makedirs(RAW_DIR, exist_ok=True)
-    today = date.today()
-    current_ym = f"{today.year:04d}-{today.month:02d}"
-
+def load_existing_csv():
+    """Load existing rows from OUT_CSV if present so CI runs only need recent months."""
     by_date = {}
-    for ym in iter_months(START_YEAR, START_MONTH, today):
-        # Always re-fetch the current month so newly published days appear
-        records = fetch_month(ym, refresh=(ym == current_ym))
+    if not os.path.exists(OUT_CSV):
+        return by_date
+    with open(OUT_CSV, "r", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            if row.get("date") and row.get("price_per_tola"):
+                by_date[row["date"]] = float(row["price_per_tola"])
+    return by_date
+
+
+def run(full=False):
+    os.makedirs(RAW_DIR, exist_ok=True)
+    today = datetime.now(NPT).date()
+    months = list(iter_months(START_YEAR, START_MONTH, today))
+
+    if not full and os.path.exists(OUT_CSV):
+        # Seed past history from CSV and re-fetch only the last 2 months (handles month rollover)
+        by_date = load_existing_csv()
+        target_months = months[-2:]
+        refresh_set = set(target_months)
+    else:
+        by_date = {}
+        target_months = months
+        refresh_set = {months[-1]}
+
+    for ym in target_months:
+        records = fetch_month(ym, refresh=(ym in refresh_set))
         by_date.update(extract_tola_rates(records))
         print(f"  {ym}: {len(by_date)} total days so far")
 
@@ -118,4 +141,6 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser(description="Fetch FENEGOSIDA daily gold prices.")
+    parser.add_argument("--full", action="store_true", help="Re-check all months from 2013-03")
+    run(full=parser.parse_args().full)

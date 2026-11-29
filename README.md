@@ -2,7 +2,7 @@
 
 Nepal's daily gold price is published each morning by **FENEGOSIDA** (Federation of Nepal Gold & Silver Dealers' Association) with no published formula. This project builds its own dataset from four public sources, reconstructs the theoretical "fair" price from first principles, and lets buyers see how wide the local premium is and why it moves.
 
-**Live app →** _(add your Streamlit Community Cloud link here after deploying)_
+**Live app →** https://nepal-gold-price-model-6rddwnxbjqmnz3w9pdhpfr.streamlit.app/
 
 ---
 
@@ -62,6 +62,8 @@ Small files with one clear job each so every part is easy to read and explain:
 
 ```text
 goldprice/
+├── .github/workflows/
+│   └── daily_update.yml      # GitHub Actions cron at 11:00 AM NPT daily
 ├── fetchers/
 │   ├── __init__.py
 │   ├── fenegosida.py         # fetch daily Chhapawal rates from FENEGOSIDA API (+ raw JSON cache)
@@ -116,7 +118,7 @@ python src/analyse.py           # computes analysis & decomposition -> data/db/g
 streamlit run app.py
 ```
 
-The first four tabs (Today's Price, Past Day-Wise Prices, Premium History, World vs Rupee) work **with zero API keys**.
+The first four tabs (Today's Price, Past Day-Wise Prices, Premium History, World vs Rupee) work **with zero API keys**. Daily updates run automatically at **11:00 AM NPT (05:15 UTC)** via GitHub Actions ([daily_update.yml](.github/workflows/daily_update.yml)), committing refreshed CSVs back to `main` so Streamlit Community Cloud picks them up.
 
 ### 5 · Enable the optional AI agent
 
