@@ -1,14 +1,14 @@
 """
-fetchers/nrb.py
----------------
+fetchers/nrb_exchange_rate.py
+-----------------------------
 Downloads daily USD/NPR exchange rates from Nepal Rastra Bank's public Forex API.
 No API key needed.
 
 API: https://www.nrb.org.np/api/forex/v1/rates
      ?from=YYYY-MM-DD&to=YYYY-MM-DD&per_page=100&page=N
 
-Run:    python fetchers/nrb.py
-Output: data/nrb_fx.csv   (date, usd_buy, usd_sell)
+Run:    python fetchers/nrb_exchange_rate.py
+Output: data/nrb_exchange_rate.csv   (date, usd_buy, usd_sell)
 """
 
 import csv
@@ -18,7 +18,7 @@ from datetime import date
 import requests
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT_CSV = os.path.join(ROOT, "data", "nrb_fx.csv")
+OUT_CSV = os.path.join(ROOT, "data", "nrb_exchange_rate.csv")
 
 API_URL = "https://www.nrb.org.np/api/forex/v1/rates"
 START = "2013-01-01"
@@ -79,3 +79,4 @@ def run():
 
 if __name__ == "__main__":
     run()
+

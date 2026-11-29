@@ -1,11 +1,11 @@
 """
 build_db.py
 -----------
-Loads the four CSV files into a single SQLite database (gold.db).
+Loads the four CSV files into a single SQLite database (data/db/gold.db).
 Safe to re-run: tables are dropped and recreated so no duplicates appear.
 
 Run:    python build_db.py
-Output: gold.db
+Output: data/db/gold.db
 """
 
 import csv
@@ -14,7 +14,7 @@ import sqlite3
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(ROOT, "data")
-DB_PATH = os.path.join(ROOT, "gold.db")
+DB_PATH = os.path.join(DATA_DIR, "db", "gold.db")
 
 
 def read_csv_rows(filename):
@@ -27,6 +27,7 @@ def read_csv_rows(filename):
 
 
 def run():
+    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 
@@ -40,7 +41,7 @@ def run():
     # 2. NRB USD/NPR exchange rates
     cur.execute("DROP TABLE IF EXISTS fx_rates")
     cur.execute("CREATE TABLE fx_rates (date TEXT PRIMARY KEY, usd_buy REAL, usd_sell REAL)")
-    fx_rows = [(r["date"], float(r["usd_buy"]), float(r["usd_sell"])) for r in read_csv_rows("nrb_fx.csv") if r["date"]]
+    fx_rows = [(r["date"], float(r["usd_buy"]), float(r["usd_sell"])) for r in read_csv_rows("nrb_exchange_rate.csv") if r["date"]]
     cur.executemany("INSERT OR REPLACE INTO fx_rates VALUES (?, ?, ?)", fx_rows)
     print(f"fx_rates:       {len(fx_rows)} rows")
 

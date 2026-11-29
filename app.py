@@ -17,7 +17,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(ROOT, "gold.db")
+DB_PATH = os.path.join(ROOT, "data", "db", "gold.db")
 
 st.set_page_config(
     page_title="Nepal Gold Price — Is It Fair?",

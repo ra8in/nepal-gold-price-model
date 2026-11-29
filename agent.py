@@ -15,7 +15,7 @@ import sqlite3
 from openai import OpenAI
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(ROOT, "gold.db")
+DB_PATH = os.path.join(ROOT, "data", "db", "gold.db")
 
 # Free OpenRouter model with tool-calling support (can swap to "openrouter/free")
 MODEL = "google/gemma-4-31b-it:free"

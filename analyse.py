@@ -31,8 +31,8 @@ import sqlite3
 import pandas as pd
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(ROOT, "gold.db")
 DATA_DIR = os.path.join(ROOT, "data")
+DB_PATH = os.path.join(DATA_DIR, "db", "gold.db")
 
 FREIGHT = 0.008
 MARGIN = 0.010
