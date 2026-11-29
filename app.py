@@ -11,6 +11,7 @@ Run locally: streamlit run app.py
 
 import os
 import sqlite3
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -27,13 +28,14 @@ st.set_page_config(
 
 
 @st.cache_data
-def load_table(name, date_cols=None):
+def load_table(name, date_cols=None, db_mtime=0.0):
+    # db_mtime busts the cache automatically whenever gold.db is rebuilt
     if not os.path.exists(DB_PATH):
         return pd.DataFrame()
     conn = sqlite3.connect(DB_PATH)
     try:
         return pd.read_sql(f"SELECT * FROM {name}", conn, parse_dates=date_cols or [])
-    except Exception:
+    except (sqlite3.Error, pd.errors.DatabaseError):
         return pd.DataFrame()
     finally:
         conn.close()
@@ -154,9 +156,10 @@ if not os.path.exists(DB_PATH) and os.path.exists(os.path.join(ROOT, "data", "fe
     build_db.run()
     analyse.run()
 
-df = load_table("analysis", date_cols=["date"])
-policy = load_table("policy_changes", date_cols=["effective_date"])
-decomp = load_table("decomposition")
+db_mtime = os.path.getmtime(DB_PATH) if os.path.exists(DB_PATH) else 0.0
+df = load_table("analysis", date_cols=["date"], db_mtime=db_mtime)
+policy = load_table("policy_changes", date_cols=["effective_date"], db_mtime=db_mtime)
+decomp = load_table("decomposition", db_mtime=db_mtime)
 
 if df.empty:
     st.warning(
@@ -291,10 +294,10 @@ with tab3:
     st.subheader("Actual vs model fair price (NPR per tola)")
     fig2 = go.Figure()
     fig2.add_trace(go.Scatter(x=plot_df["date"], y=plot_df["actual_npr"],
-                              name="FENEGOSIDA actual", line=dict(color="#FFB300")))
+                              name="FENEGOSIDA actual", line={"color": "#FFB300"}))
     fig2.add_trace(go.Scatter(x=plot_df["date"], y=plot_df["fair_npr"],
-                              name="Model fair price", line=dict(color="#1E88E5", dash="dash")))
-    fig2.update_layout(legend=dict(orientation="h"), yaxis_title="NPR per tola")
+                              name="Model fair price", line={"color": "#1E88E5", "dash": "dash"}))
+    fig2.update_layout(legend={"orientation": "h"}, yaxis_title="NPR per tola")
     st.plotly_chart(fig2, width="stretch")
 
     if not policy.empty:
@@ -315,10 +318,10 @@ with tab4:
         fig3.add_trace(go.Bar(x=decomp["year"], y=decomp["avg_actual"],
                               name="Actual average price", marker_color="#FFB300"))
         fig3.add_trace(go.Scatter(x=decomp["year"], y=decomp["cf_world_only"],
-                                  name="If only world gold changed", line=dict(color="#43A047")))
+                                  name="If only world gold changed", line={"color": "#43A047"}))
         fig3.add_trace(go.Scatter(x=decomp["year"], y=decomp["cf_fx_only"],
-                                  name="If only FX rate changed", line=dict(color="#1E88E5", dash="dash")))
-        fig3.update_layout(yaxis_title="NPR per tola (annual average)", legend=dict(orientation="h"))
+                                  name="If only FX rate changed", line={"color": "#1E88E5", "dash": "dash"}))
+        fig3.update_layout(yaxis_title="NPR per tola (annual average)", legend={"orientation": "h"})
         st.plotly_chart(fig3, width="stretch")
 
 # ── Tab 5: AI Agent ───────────────────────────────────────────────────────────
@@ -333,7 +336,7 @@ with tab5:
         if not api_key:
             try:
                 api_key = st.secrets["OPENROUTER_API_KEY"]
-            except Exception:
+            except (FileNotFoundError, KeyError):
                 api_key = ""
 
         if not api_key:

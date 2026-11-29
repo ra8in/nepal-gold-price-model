@@ -11,6 +11,7 @@ Output: data/world_gold.csv   (date, usd_per_oz)
 """
 
 import os
+
 import pandas as pd
 import yfinance as yf
 

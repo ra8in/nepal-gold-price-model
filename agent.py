@@ -12,7 +12,8 @@ Design rules (easy to explain in an interview):
 import json
 import os
 import sqlite3
-from openai import OpenAI
+
+from openai import OpenAI, OpenAIError
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(ROOT, "data", "db", "gold.db")
@@ -154,7 +155,7 @@ def _call_llm(client, messages, tools=None):
 
     try:
         return client.chat.completions.create(**kwargs), None
-    except Exception as e:
+    except OpenAIError as e:
         err = str(e)
         if "429" in err or "rate limit" in err.lower():
             return None, (

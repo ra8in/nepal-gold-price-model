@@ -17,6 +17,7 @@ import json
 import os
 import time
 from datetime import date
+
 import requests
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -87,7 +88,8 @@ def extract_tola_rates(records):
 
     rows = {}
     for day, vals in per_day.items():
-        if "tola" in vals:
+        # Guard rare FENEGOSIDA typos (e.g. 2014-12-10, 2015-02-22) where tola < 10g rate
+        if "tola" in vals and ("10g" not in vals or vals["tola"] >= vals["10g"]):
             rows[day] = vals["tola"]
         elif "10g" in vals:
             rows[day] = round(vals["10g"] * TOLA_PER_10G, 2)

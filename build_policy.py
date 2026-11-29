@@ -53,9 +53,9 @@ DUTY = [
     ("2024-11-25", "percent", 0.10,
      "https://kathmandupost.com/money/2024/11/25/gold-prices-drop-by-rs15-900-per-tola-after-customs-duty-reduced",
      "Mangsir 2081 cabinet: 20%->10% to curb India smuggling (-Rs 15,900/tola)"),
-    ("2026-05-28", "percent", 0.20,
+    ("2026-05-31", "percent", 0.20,
      "https://risingnepaldaily.com/news/81211",
-     "FY 2083/84 budget: 10%->20% (+Rs 20,500/tola to Rs 311,100)"),
+     "FY 2083/84 budget: 10%->20%; FENEGOSIDA repriced May 31 (+Rs 20,500 to Rs 311,100)"),
 ]
 
 # NRB daily import quota (kg_per_day)

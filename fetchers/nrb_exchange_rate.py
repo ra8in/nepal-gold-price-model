@@ -15,6 +15,7 @@ import csv
 import os
 import time
 from datetime import date
+
 import requests
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

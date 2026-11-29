@@ -20,5 +20,5 @@ effective_date,item,kind,value,source_url,note
 2025-07-16,luxury_tax,luxury_tax_percent,0.02,https://english.onlinekhabar.com/gold-and-silver-traders-stage-protest-against-luxury-tax-and-vat.html,"FY 2082/83: threshold removed, suspended Jul 11 2025 after trader protests"
 2025-09-01,luxury_tax,luxury_tax_percent,0.0,https://ekantipur.com/business/2025/09/01/en/the-luxury-charge-in-gold-is-now-only-from-the-consumer-52-00.html,Finance Act 2082 amended: collected once at consumer counter (0 in daily rate)
 2025-10-10,import_quota,kg_per_day,25,https://english.pardafas.com/nepal-rastra-bank-increases-daily-gold-import-quota-to-25-kg-raises-remittance-limit-to-rs-2-5-million/,Raised to 25 kg/day before Tihar on strong forex reserves
-2026-05-28,customs_duty,percent,0.2,https://risingnepaldaily.com/news/81211,"FY 2083/84 budget: 10%->20% (+Rs 20,500/tola to Rs 311,100)"
 2026-05-28,luxury_tax,luxury_tax_percent,0.0,https://risingnepaldaily.com/news/81211,FY 2083/84 budget: 2% luxury tax abolished entirely
+2026-05-31,customs_duty,percent,0.2,https://risingnepaldaily.com/news/81211,"FY 2083/84 budget: 10%->20%; FENEGOSIDA repriced May 31 (+Rs 20,500 to Rs 311,100)"

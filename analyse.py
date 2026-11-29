@@ -28,6 +28,7 @@ Output: gold.db tables (analysis, decomposition)
 
 import os
 import sqlite3
+
 import pandas as pd
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
