@@ -1,4 +1,4 @@
-# Nepal Gold Price — Is It Fair?
+# Nepal Gold Price: Is It Fair?
 
 Nepal's daily gold price is published each morning by **FENEGOSIDA** (Federation of Nepal Gold & Silver Dealers' Association) with no published formula. This project builds its own dataset from four public sources, reconstructs the theoretical "fair" price from first principles, and lets buyers see how wide the local premium is and why it moves.
 

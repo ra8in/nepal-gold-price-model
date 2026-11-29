@@ -1,7 +1,7 @@
 """
 app.py
 ------
-Streamlit dashboard — What Makes Up Nepal's Gold Price?
+Streamlit dashboard: Nepal Gold Price
 
 Works completely without an API key for all charts and tables.
 The optional "Ask the Agent" tab uses OPENROUTER_API_KEY from .env, env, or Streamlit secrets.
@@ -22,11 +22,16 @@ from src import load_env
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(ROOT, "data", "db", "gold.db")
 TOLA_GRAMS = 11.6638
+FENEGOSIDA_HELP = (
+    "FENEGOSIDA (Federation of Nepal Gold & Silver Dealers' Association) is the trade body "
+    "that sets and publishes Nepal's official daily fine-gold (Chhapawal / 24K) benchmark rate "
+    "each trading morning without a published formula."
+)
 
 load_env(os.path.join(ROOT, ".env"))
 
 st.set_page_config(
-    page_title="Nepal Gold Price — Is It Fair?",
+    page_title="Nepal Gold Price: Fair?",
     page_icon="🪙",
     layout="wide",
 )
@@ -92,7 +97,7 @@ def render_day_breakdown(
 
     # Keep values compact so st.metric never truncates them with "..."
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric(f"FENEGOSIDA ({scope_label})", f"Rs {actual:{num_fmt}}")
+    c1.metric(f"FENEGOSIDA ({scope_label})", f"Rs {actual:{num_fmt}}", help=FENEGOSIDA_HELP)
     c2.metric(f"World base ({scope_label})", f"Rs {w_tola:{num_fmt}}")
     c3.metric(
         "Total extra over world",
@@ -244,8 +249,11 @@ def render_day_breakdown(
 
 st.sidebar.title("🪙 Nepal Gold Price")
 st.sidebar.markdown(
-    "Measures how far FENEGOSIDA's daily fine-gold rate sits above the world "
-    "price + NRB exchange rate + customs duty, and why the gap moves."
+    f'Measures how far <abbr title="{FENEGOSIDA_HELP}" '
+    'style="text-decoration: underline dotted; cursor: help;">FENEGOSIDA</abbr>\'s '
+    "daily rate sits above world price + exchange rate + customs duty, and why the gap moves.",
+    unsafe_allow_html=True,
+    help=FENEGOSIDA_HELP,
 )
 unit_choice = st.sidebar.radio(
     "Display unit",
@@ -346,8 +354,8 @@ with tab2:
         prior = valid[valid["date"] <= picked_ts]
         chosen_row = prior.iloc[-1] if not prior.empty else valid.iloc[0]
         st.warning(
-            f"No FENEGOSIDA rate published on {picked} (holiday or lockdown). "
-            f"Showing closest earlier trading day: **{chosen_row['date'].strftime('%Y-%m-%d')}**."
+            f"No rate published on {picked} (holiday or lockdown). "
+            f"Showing nearest earlier trading day: **{chosen_row['date'].strftime('%Y-%m-%d')}**."
         )
     else:
         chosen_row = exact.iloc[0]
@@ -400,7 +408,7 @@ with tab2:
         width="stretch",
         hide_index=True,
         column_config={
-            "FENEGOSIDA (Rs)": st.column_config.NumberColumn(format=rs_fmt),
+            "FENEGOSIDA (Rs)": st.column_config.NumberColumn(format=rs_fmt, help=FENEGOSIDA_HELP),
             "World Base (Rs)": st.column_config.NumberColumn(format=rs_fmt),
             "Freight (Rs)": st.column_config.NumberColumn(format=rs_fmt),
             "Duty (Rs)": st.column_config.NumberColumn(format=rs_fmt),
@@ -464,7 +472,7 @@ with tab3:
     st.subheader(f"Actual vs model fair price (NPR per {unit_word})")
     fig2 = go.Figure()
     fig2.add_trace(go.Scatter(x=plot_df["date"], y=plot_df["actual_npr"] * scale,
-                              name="FENEGOSIDA actual", line={"color": "#FFB300"}))
+                              name="Nepal actual (FENEGOSIDA)", line={"color": "#FFB300"}))
     fig2.add_trace(go.Scatter(x=plot_df["date"], y=plot_df["fair_npr"] * scale,
                               name="Model fair price", line={"color": "#1E88E5", "dash": "dash"}))
     fig2.update_layout(legend={"orientation": "h"}, yaxis_title=f"NPR per {unit_word}")
@@ -498,7 +506,7 @@ with tab4:
 # ── Tab 5: AI Agent ───────────────────────────────────────────────────────────
 with tab5:
     st.header("🤖 Ask the agent")
-    st.markdown("Answers come from fixed SQL tools over `gold.db` — never guessed numbers.")
+    st.markdown("Answers come from fixed SQL tools over `gold.db` — no invented numbers.")
 
     try:
         from src import agent as ag
