@@ -23,14 +23,14 @@ This project answers four questions:
 
 ## How the data was built
 
-Every dataset is collected from scratch from public sources:
+Data is collected directly from four public sources:
 
 | Dataset | Public Source | How it is collected |
 |---|---|---|
-| Nepal daily gold rate | [FENEGOSIDA (`fenegosida.org`)](https://fenegosida.org/history) | `fetchers/fenegosida.py` queries FENEGOSIDA's public monthly history endpoint (`api.fenegosida.org`) from March 2013 onward, saves every raw JSON month file under `data/raw/fenegosida/`, and extracts daily fine gold (Chhapawal) per tola. |
+| Nepal daily gold rate | [FENEGOSIDA (`fenegosida.org`)](https://fenegosida.org/history) | `fetchers/fenegosida.py` queries FENEGOSIDA's public monthly history endpoint (`api.fenegosida.org`) from March 2013 onward, saves monthly JSON files under `data/raw/fenegosida/`, and extracts daily fine gold (Chhapawal) per tola. |
 | USD/NPR exchange rate | [NRB Forex API v1](https://www.nrb.org.np/api/forex/v1/) | `fetchers/nrb_exchange_rate.py` downloads daily USD buying and selling rates from 2013 onward (`per_page=100`, no API key needed). |
 | World gold price | Yahoo Finance (`GC=F`) | `fetchers/world_gold.py` downloads daily COMEX Gold Futures close prices (USD/oz) as a free proxy for the LBMA PM Fix and forward-fills weekend/holiday gaps. |
-| Policy changes | Nepal budgets & news reports | `src/build_policy.py` builds 23 hand-verified rows covering customs duty (12 rows), NRB daily import quotas (7 rows), and luxury tax (4 rows), each with a source URL. |
+| Policy changes | Nepal budgets & news reports | `src/build_policy.py` builds 23 verified rows covering customs duty (12 rows), NRB daily import quotas (7 rows), and luxury tax (4 rows), each with a source URL. |
 
 ---
 
@@ -58,10 +58,10 @@ premium = (actual - fair) / fair
 
 ## Project structure
 
-Small files with one clear job each so every part is easy to read and explain:
+Focused modules with one responsibility each:
 
 ```text
-goldprice/
+nepal-gold-price-model/
 ├── .github/workflows/
 │   └── daily_update.yml      # GitHub Actions cron at 11:00 AM NPT daily
 ├── fetchers/
@@ -71,15 +71,15 @@ goldprice/
 │   └── world_gold.py         # fetch daily world gold USD/oz via yfinance (GC=F)
 ├── src/
 │   ├── __init__.py           # shared .env loader helper
-│   ├── build_policy.py       # build hand-curated policy_changes.csv with source URLs
-│   ├── build_db.py           # load the 4 raw CSVs into SQLite (data/db/gold.db)
-│   ├── analyse.py            # compute fair price, premium & yearly decomposition -> data/db/gold.db + CSV
-│   └── agent.py              # minimal OpenRouter free-model AI agent with 4 SQL tools
+│   ├── build_policy.py       # build policy_changes.csv with source URLs
+│   ├── build_db.py           # load the 4 CSVs into SQLite (data/db/gold.db)
+│   ├── analyse.py            # compute fair price, premium & yearly decomposition -> gold.db + CSVs
+│   └── agent.py              # OpenRouter free-model AI agent with 4 SQL tools
 ├── data/
-│   ├── raw/                  # cached raw JSON from FENEGOSIDA
+│   ├── raw/                  # cached raw JSON from FENEGOSIDA (gitignored)
 │   ├── db/
-│   │   └── gold.db           # SQLite database built from the CSVs
-│   └── *.csv                 # cleaned CSV tables
+│   │   └── gold.db           # SQLite database built on startup (gitignored)
+│   └── *.csv                 # pre-collected CSV tables
 ├── app.py                    # 5-tab Streamlit + Plotly dashboard (today, past day-wise, history, decomposition, agent)
 ├── .env.example              # template for optional OPENROUTER_API_KEY
 ├── requirements.txt
@@ -90,49 +90,39 @@ goldprice/
 
 ## How to run
 
-### 1 · Install dependencies
+### 1 · Install & run the dashboard locally
 
 ```bash
 pip install -r requirements.txt
-```
-
-### 2 · Collect raw data
-
-```bash
-python fetchers/fenegosida.py         # saves raw monthly JSON + data/fenegosida_raw.csv
-python fetchers/nrb_exchange_rate.py  # saves data/nrb_exchange_rate.csv
-python fetchers/world_gold.py         # saves data/world_gold.csv
-python src/build_policy.py            # saves data/policy_changes.csv
-```
-
-### 3 · Build SQLite database & run analysis
-
-```bash
-python src/build_db.py          # loads raw CSVs -> data/db/gold.db
-python src/analyse.py           # computes analysis & decomposition -> data/db/gold.db + CSVs
-```
-
-### 4 · Run the Streamlit dashboard
-
-```bash
 streamlit run app.py
 ```
 
-The first four tabs (Today's Price, Past Day-Wise Prices, Premium History, World vs Rupee) work **with zero API keys**. Daily updates run automatically at **11:00 AM NPT (05:15 UTC)** via GitHub Actions ([daily_update.yml](.github/workflows/daily_update.yml)), committing refreshed CSVs back to `main` so Streamlit Community Cloud picks them up.
+Pre-collected CSVs are already included under `data/`, and `app.py` builds `data/db/gold.db` automatically on startup. The first four tabs (*Today's Price*, *Past Day-Wise Prices*, *Premium History*, and *World vs Rupee*) work **with zero API keys**.
 
-### 5 · Enable the optional AI agent
+### 2 · Refresh data & rebuild database (optional)
 
-The "Ask the Agent" tab uses OpenRouter's free auto-router (`openrouter/free`), answering questions only via four fixed SQL tools over `gold.db` — it never invents numbers and handles free-tier rate limits gracefully.
+Daily updates run automatically at **11:00 AM NPT (05:15 UTC)** via GitHub Actions ([daily_update.yml](.github/workflows/daily_update.yml)), committing updated CSVs back to `main`. To refresh manually from the public sources:
 
-Copy `.env.example` to `.env` (already gitignored) and add your key:
+```bash
+python fetchers/fenegosida.py         # recent months (--full to re-fetch from March 2013)
+python fetchers/nrb_exchange_rate.py  # last 30 days (--full to re-fetch from 2013)
+python fetchers/world_gold.py         # updates data/world_gold.csv
+python src/build_policy.py            # rebuilds data/policy_changes.csv
+python src/build_db.py                # reloads raw CSVs -> data/db/gold.db
+python src/analyse.py                 # recomputes analysis & decomposition -> gold.db + CSVs
+```
+
+### 3 · Enable the optional AI agent locally
+
+The **Ask the Agent** tab uses OpenRouter's free auto-router (`openrouter/free`), querying `gold.db` strictly through four fixed SQL tools (`get_premium_on_date`, `get_avg_premium_for_year`, `get_duty_on_date`, and `get_latest_price`) and handling free-tier rate limits gracefully.
+
+To enable it in a local run, get a free API key at [openrouter.ai/keys](https://openrouter.ai/keys), copy `.env.example` to `.env` (gitignored), and add your key:
 
 ```bash
 cp .env.example .env
-# Edit .env and set OPENROUTER_API_KEY="sk-or-..."
+# Edit .env and set OPENROUTER_API_KEY=sk-or-v1-...
 streamlit run app.py
 ```
-
-Or add `OPENROUTER_API_KEY = "sk-or-..."` to `.streamlit/secrets.toml` (or Streamlit Cloud Secrets).
 
 ---
 
@@ -149,6 +139,6 @@ Or add `OPENROUTER_API_KEY = "sk-or-..."` to `.streamlit/secrets.toml` (or Strea
 
 - FENEGOSIDA daily rate history: [fenegosida.org/history](https://fenegosida.org/history)
 - NRB Forex API v1: [nrb.org.np/api-docs-v1](https://www.nrb.org.np/api-docs-v1)
-- Customs duty changes: [Republica Nov 2019](https://myrepublica.nagariknetwork.com/news/govt-ups-customs-duty-on-gold-by-rs-2-000-per-tola/), [Kathmandu Post Jun 2023](https://kathmandupost.com/money/2023/06/02/gold-surges-to-rs113-300-after-announcement-of-import-duty), [Kathmandu Post Nov 2024](https://kathmandupost.com/money/2024/11/25/gold-prices-drop-by-rs15-900-per-tola-after-customs-duty-reduced), [Rising Nepal Jun 2026](https://risingnepaldaily.com/news/81211)
+- Customs duty changes: [Republica Nov 2019](https://myrepublica.nagariknetwork.com/news/govt-ups-customs-duty-on-gold-by-rs-2-000-per-tola/), [Kathmandu Post Jun 2023](https://kathmandupost.com/money/2023/06/02/gold-surges-to-rs113-300-after-announcement-of-import-duty), [Kathmandu Post Nov 2024](https://kathmandupost.com/money/2024/11/25/gold-prices-drop-by-rs15-900-per-tola-after-customs-duty-reduced), [Rising Nepal May 2026](https://risingnepaldaily.com/news/81211)
 - Import quotas: [Kathmandu Post Sep 2022](https://kathmandupost.com/money/2022/09/19/festival-gold-sales-like-to-drop-on-low-supply), [Pardafas Oct 2025](https://english.pardafas.com/nepal-rastra-bank-increases-daily-gold-import-quota-to-25-kg-raises-remittance-limit-to-rs-2-5-million/)
 - Cross-check reference only (not used as data): [nepal-bullion-price](https://github.com/pawanpaudel93/nepal-bullion-price)
