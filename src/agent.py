@@ -20,8 +20,8 @@ from src import load_env
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(ROOT, "data", "db", "gold.db")
 
-# Free OpenRouter model with tool-calling support (can swap to "openrouter/free")
-MODEL = "google/gemma-4-31b-it:free"
+# OpenRouter auto-router for free models with tool-calling support (zero cost)
+MODEL = "openrouter/free"
 
 SYSTEM_PROMPT = (
     "You are a data assistant for the Nepal Gold Price project. "
@@ -184,24 +184,28 @@ def ask(question: str, api_key: str = "") -> str:
         {"role": "user", "content": question},
     ]
 
-    resp, err = _call_llm(client, messages, tools=TOOL_DEFS)
-    if err:
-        return err
+    for _ in range(3):
+        resp, err = _call_llm(client, messages, tools=TOOL_DEFS)
+        if err:
+            return err
 
-    msg = resp.choices[0].message
-    if not msg.tool_calls:
-        return msg.content or "No answer returned."
+        msg = resp.choices[0].message
+        if not msg.tool_calls:
+            return msg.content or "No answer returned."
 
-    messages.append(msg)
-    for tc in msg.tool_calls:
-        fn = TOOLS.get(tc.function.name)
-        args = json.loads(tc.function.arguments or "{}")
-        result = fn(**args) if fn else {"error": f"Unknown tool: {tc.function.name}"}
-        messages.append({
-            "role": "tool",
-            "tool_call_id": tc.id,
-            "content": json.dumps(result),
-        })
+        messages.append(msg)
+        for tc in msg.tool_calls:
+            fn = TOOLS.get(tc.function.name)
+            try:
+                args = json.loads(tc.function.arguments or "{}")
+                result = fn(**args) if fn else {"error": f"Unknown tool: {tc.function.name}"}
+            except (json.JSONDecodeError, TypeError) as e:
+                result = {"error": f"Invalid tool arguments: {e}"}
+            messages.append({
+                "role": "tool",
+                "tool_call_id": tc.id,
+                "content": json.dumps(result),
+            })
 
     final, err = _call_llm(client, messages)
     if err:

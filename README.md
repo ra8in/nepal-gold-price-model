@@ -122,7 +122,7 @@ The first four tabs (Today's Price, Past Day-Wise Prices, Premium History, World
 
 ### 5 · Enable the optional AI agent
 
-The "Ask the Agent" tab uses a **free OpenRouter model** (`google/gemma-4-31b-it:free`) that answers questions only via four fixed SQL tools over `gold.db` — it never invents numbers and handles free-tier rate limits gracefully.
+The "Ask the Agent" tab uses OpenRouter's free auto-router (`openrouter/free`), answering questions only via four fixed SQL tools over `gold.db` — it never invents numbers and handles free-tier rate limits gracefully.
 
 Copy `.env.example` to `.env` (already gitignored) and add your key:
 
