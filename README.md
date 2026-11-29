@@ -78,8 +78,6 @@ goldprice/
 │   ├── db/
 │   │   └── gold.db           # SQLite database built from the CSVs
 │   └── *.csv                 # cleaned CSV tables
-├── docs/
-│   └── research_notes.md     # background research notes & verified source log
 ├── app.py                    # 5-tab Streamlit + Plotly dashboard (today, past day-wise, history, decomposition, agent)
 ├── .env.example              # template for optional OPENROUTER_API_KEY
 ├── requirements.txt
