@@ -33,9 +33,15 @@ def fetch_page(from_date, to_date, page):
         "per_page": PER_PAGE,
         "page": page,
     }
-    resp = requests.get(API_URL, params=params, timeout=30)
-    resp.raise_for_status()
-    return resp.json()
+    for attempt in range(3):
+        try:
+            resp = requests.get(API_URL, params=params, timeout=30)
+            resp.raise_for_status()
+            return resp.json()
+        except requests.RequestException:
+            if attempt == 2:
+                raise
+            time.sleep(1.0)
 
 
 def extract_usd(payload_list):
@@ -45,7 +51,9 @@ def extract_usd(payload_list):
         day = entry["date"]
         for rate in entry.get("rates", []):
             if rate["currency"]["iso3"] == "USD":
-                rows[day] = (float(rate["buy"]), float(rate["sell"]))
+                buy, sell = rate.get("buy"), rate.get("sell")
+                if buy is not None and sell is not None:
+                    rows[day] = (float(buy), float(sell))
                 break  # one USD entry per day
     return rows
 
