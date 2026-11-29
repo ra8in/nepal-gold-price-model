@@ -1,19 +1,19 @@
 """
-build_policy.py
----------------
+src/build_policy.py
+-------------------
 Builds the hand-curated policy_changes table from verified news sources
 and Nepal Finance Acts (customs duty, NRB import quota, and luxury tax).
 
 Every row includes a source URL so any number can be checked.
 
-Run:    python build_policy.py
+Run:    python src/build_policy.py
 Output: data/policy_changes.csv
 """
 
 import csv
 import os
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_CSV = os.path.join(ROOT, "data", "policy_changes.csv")
 
 # Customs duty:

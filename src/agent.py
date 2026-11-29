@@ -1,6 +1,6 @@
 """
-agent.py
---------
+src/agent.py
+------------
 Minimal AI agent that answers questions over gold.db using fixed SQL tools.
 
 Design rules (easy to explain in an interview):
@@ -15,7 +15,9 @@ import sqlite3
 
 from openai import OpenAI, OpenAIError
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+from src import load_env
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(ROOT, "data", "db", "gold.db")
 
 # Free OpenRouter model with tool-calling support (can swap to "openrouter/free")
@@ -165,10 +167,16 @@ def _call_llm(client, messages, tools=None):
         return None, f"Agent error: {err}"
 
 
-def ask(question: str, api_key: str) -> str:
+def ask(question: str, api_key: str = "") -> str:
     """Answer a user question by querying gold.db through fixed Python tools."""
     if not os.path.exists(DB_PATH):
-        return "Database gold.db not found. Run build_db.py and analyse.py first."
+        return "Database gold.db not found. Run src/build_db.py and src/analyse.py first."
+
+    if not api_key:
+        load_env(os.path.join(ROOT, ".env"))
+        api_key = os.environ.get("OPENROUTER_API_KEY", "")
+    if not api_key:
+        return "No OPENROUTER_API_KEY set. Add it to .env or your environment."
 
     client = OpenAI(api_key=api_key, base_url="https://openrouter.ai/api/v1")
     messages = [

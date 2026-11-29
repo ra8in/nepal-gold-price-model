@@ -1,6 +1,6 @@
 """
-analyse.py
-----------
+src/analyse.py
+--------------
 Computes the fair price and premium for every trading day in gold.db,
 plus a year-level decomposition (world gold vs weaker rupee).
 
@@ -21,8 +21,8 @@ Fixed assumptions (kept constant so premium shifts come from the data):
     FREIGHT = 0.008  (0.8% freight, insurance, local handling)
     MARGIN  = 0.010  (1.0% = 0.5% bank + 0.5% dealer, per NRB 2011 rules)
 
-Run:    python analyse.py
-Output: gold.db tables (analysis, decomposition)
+Run:    python src/analyse.py
+Output: data/db/gold.db tables (analysis, decomposition)
         data/analysis.csv, data/decomposition.csv
 """
 
@@ -31,7 +31,7 @@ import sqlite3
 
 import pandas as pd
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT, "data")
 DB_PATH = os.path.join(DATA_DIR, "db", "gold.db")
 

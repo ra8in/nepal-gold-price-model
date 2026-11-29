@@ -4,7 +4,7 @@ app.py
 Streamlit dashboard — What Makes Up Nepal's Gold Price?
 
 Works completely without an API key for all charts and tables.
-The optional "Ask the Agent" tab uses OPENROUTER_API_KEY from env or Streamlit secrets.
+The optional "Ask the Agent" tab uses OPENROUTER_API_KEY from .env, env, or Streamlit secrets.
 
 Run locally: streamlit run app.py
 """
@@ -17,9 +17,13 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+from src import load_env
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(ROOT, "data", "db", "gold.db")
 TOLA_GRAMS = 11.6638
+
+load_env(os.path.join(ROOT, ".env"))
 
 st.set_page_config(
     page_title="Nepal Gold Price — Is It Fair?",
@@ -273,8 +277,8 @@ total_scale = scale * qty
 
 # Auto-build gold.db on cloud deploy if CSVs are present in the repo
 if not os.path.exists(DB_PATH) and os.path.exists(os.path.join(ROOT, "data", "fenegosida_raw.csv")):
-    import analyse
-    import build_db
+    from src import analyse, build_db
+
     build_db.run()
     analyse.run()
 
@@ -286,7 +290,7 @@ decomp = load_table("decomposition", db_mtime=db_mtime)
 if df.empty:
     st.warning(
         "No analysis data found in `data/db/gold.db`. Run the fetchers, "
-        "`python build_policy.py`, `python build_db.py`, and `python analyse.py` first."
+        "`python src/build_policy.py`, `python src/build_db.py`, and `python src/analyse.py` first."
     )
     st.stop()
 
@@ -497,7 +501,7 @@ with tab5:
     st.markdown("Answers come from fixed SQL tools over `gold.db` — never guessed numbers.")
 
     try:
-        import agent as ag
+        from src import agent as ag
 
         api_key = os.environ.get("OPENROUTER_API_KEY", "")
         if not api_key:
@@ -508,8 +512,8 @@ with tab5:
 
         if not api_key:
             st.warning(
-                "No `OPENROUTER_API_KEY` set. Add it to `.streamlit/secrets.toml` or "
-                "your environment to enable the agent. Charts above work without any key."
+                "No `OPENROUTER_API_KEY` set. Add it to `.env`, `.streamlit/secrets.toml`, "
+                "or your environment to enable the agent. Charts above work without any key."
             )
         else:
             question = st.text_input(
@@ -520,4 +524,4 @@ with tab5:
                 with st.spinner("Querying database…"):
                     st.markdown(f"**Answer:** {ag.ask(question, api_key)}")
     except ImportError:
-        st.info("agent.py not found — agent tab disabled.")
+        st.info("src/agent.py not found — agent tab disabled.")

@@ -1,6 +1,7 @@
 data/raw/
 gold.db
 __pycache__/
+.ruff_cache/
 *.pyc
 .env
 .streamlit/secrets.toml

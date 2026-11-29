@@ -30,7 +30,7 @@ Every dataset is collected from scratch from public sources:
 | Nepal daily gold rate | [FENEGOSIDA (`fenegosida.org`)](https://fenegosida.org/history) | `fetchers/fenegosida.py` queries FENEGOSIDA's public monthly history endpoint (`api.fenegosida.org`) from March 2013 onward, saves every raw JSON month file under `data/raw/fenegosida/`, and extracts daily fine gold (Chhapawal) per tola. |
 | USD/NPR exchange rate | [NRB Forex API v1](https://www.nrb.org.np/api/forex/v1/) | `fetchers/nrb_exchange_rate.py` downloads daily USD buying and selling rates from 2013 onward (`per_page=100`, no API key needed). |
 | World gold price | Yahoo Finance (`GC=F`) | `fetchers/world_gold.py` downloads daily COMEX Gold Futures close prices (USD/oz) as a free proxy for the LBMA PM Fix and forward-fills weekend/holiday gaps. |
-| Policy changes | Nepal budgets & news reports | `build_policy.py` builds 23 hand-verified rows covering customs duty (12 rows), NRB daily import quotas (7 rows), and luxury tax (4 rows), each with a source URL. |
+| Policy changes | Nepal budgets & news reports | `src/build_policy.py` builds 23 hand-verified rows covering customs duty (12 rows), NRB daily import quotas (7 rows), and luxury tax (4 rows), each with a source URL. |
 
 ---
 
@@ -67,16 +67,21 @@ goldprice/
 │   ├── fenegosida.py         # fetch daily Chhapawal rates from FENEGOSIDA API (+ raw JSON cache)
 │   ├── nrb_exchange_rate.py  # fetch daily USD/NPR rates from NRB Forex API
 │   └── world_gold.py         # fetch daily world gold USD/oz via yfinance (GC=F)
+├── src/
+│   ├── __init__.py           # shared .env loader helper
+│   ├── build_policy.py       # build hand-curated policy_changes.csv with source URLs
+│   ├── build_db.py           # load the 4 raw CSVs into SQLite (data/db/gold.db)
+│   ├── analyse.py            # compute fair price, premium & yearly decomposition -> data/db/gold.db + CSV
+│   └── agent.py              # minimal OpenRouter free-model AI agent with 4 SQL tools
 ├── data/
 │   ├── raw/                  # cached raw JSON from FENEGOSIDA
 │   ├── db/
 │   │   └── gold.db           # SQLite database built from the CSVs
 │   └── *.csv                 # cleaned CSV tables
-├── build_policy.py           # build hand-curated policy_changes.csv with source URLs
-├── build_db.py               # load the 4 raw CSVs into SQLite (data/db/gold.db)
-├── analyse.py                # compute fair price, premium & yearly decomposition -> data/db/gold.db + CSV
-├── agent.py                  # minimal OpenRouter free-model AI agent with 4 SQL tools
+├── docs/
+│   └── research_notes.md     # background research notes & verified source log
 ├── app.py                    # 5-tab Streamlit + Plotly dashboard (today, past day-wise, history, decomposition, agent)
+├── .env.example              # template for optional OPENROUTER_API_KEY
 ├── requirements.txt
 └── README.md
 ```
@@ -97,14 +102,14 @@ pip install -r requirements.txt
 python fetchers/fenegosida.py         # saves raw monthly JSON + data/fenegosida_raw.csv
 python fetchers/nrb_exchange_rate.py  # saves data/nrb_exchange_rate.csv
 python fetchers/world_gold.py         # saves data/world_gold.csv
-python build_policy.py                # saves data/policy_changes.csv
+python src/build_policy.py            # saves data/policy_changes.csv
 ```
 
 ### 3 · Build SQLite database & run analysis
 
 ```bash
-python build_db.py              # loads raw CSVs -> data/db/gold.db
-python analyse.py               # computes analysis & decomposition -> data/db/gold.db + CSVs
+python src/build_db.py          # loads raw CSVs -> data/db/gold.db
+python src/analyse.py           # computes analysis & decomposition -> data/db/gold.db + CSVs
 ```
 
 ### 4 · Run the Streamlit dashboard
@@ -113,14 +118,17 @@ python analyse.py               # computes analysis & decomposition -> data/db/g
 streamlit run app.py
 ```
 
-The first three tabs (Today's Price, Premium History, World vs Rupee) work **with zero API keys**.
+The first four tabs (Today's Price, Past Day-Wise Prices, Premium History, World vs Rupee) work **with zero API keys**.
 
 ### 5 · Enable the optional AI agent
 
 The "Ask the Agent" tab uses a **free OpenRouter model** (`google/gemma-4-31b-it:free`) that answers questions only via four fixed SQL tools over `gold.db` — it never invents numbers and handles free-tier rate limits gracefully.
 
+Copy `.env.example` to `.env` (already gitignored) and add your key:
+
 ```bash
-export OPENROUTER_API_KEY="sk-or-..."
+cp .env.example .env
+# Edit .env and set OPENROUTER_API_KEY="sk-or-..."
 streamlit run app.py
 ```
 

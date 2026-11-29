@@ -1,10 +1,10 @@
 """
-build_db.py
------------
+src/build_db.py
+---------------
 Loads the four CSV files into a single SQLite database (data/db/gold.db).
 Safe to re-run: tables are dropped and recreated so no duplicates appear.
 
-Run:    python build_db.py
+Run:    python src/build_db.py
 Output: data/db/gold.db
 """
 
@@ -12,7 +12,7 @@ import csv
 import os
 import sqlite3
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT, "data")
 DB_PATH = os.path.join(DATA_DIR, "db", "gold.db")
 
@@ -21,7 +21,9 @@ def read_csv_rows(filename):
     """Read a CSV from data/ and return a list of dict rows."""
     path = os.path.join(DATA_DIR, filename)
     if not os.path.exists(path):
-        raise FileNotFoundError(f"Missing {path} — run the matching fetcher or build_policy.py first.")
+        raise FileNotFoundError(
+            f"Missing {path} — run the matching fetcher or src/build_policy.py first."
+        )
     with open(path, "r", encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
