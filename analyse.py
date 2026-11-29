@@ -57,14 +57,20 @@ def duty_on_date(day, duty_df):
     return None if past.empty else past.iloc[-1]
 
 
-def fair_price(world_tola_npr, duty_row):
-    """Compute fair NPR price per tola given world NPR value and active duty rule."""
+def cost_breakdown(world_tola_npr, duty_row):
+    """Return (freight_npr, duty_npr, margin_npr, fair_npr) for one day."""
     if duty_row is None:
-        return None
-    landed = world_tola_npr * (1 + FREIGHT)
+        return None, None, None, None
+    freight_npr = world_tola_npr * FREIGHT
+    landed = world_tola_npr + freight_npr
     if duty_row["kind"] == "flat_per_10g":
-        return (landed + 1.16638 * duty_row["value"]) * (1 + MARGIN)
-    return landed * (1 + duty_row["value"]) * (1 + MARGIN)
+        duty_npr = 1.16638 * duty_row["value"]
+    else:
+        duty_npr = landed * duty_row["value"]
+    after_duty = landed + duty_npr
+    margin_npr = after_duty * MARGIN
+    fair_npr = after_duty + margin_npr
+    return freight_npr, duty_npr, margin_npr, fair_npr
 
 
 def run():
@@ -80,18 +86,27 @@ def run():
     rows = []
     for _, row in df.iterrows():
         day = row["date"]
+        actual = row["price_per_tola"]
         w_tola = row["usd_per_oz"] * row["usd_sell"] * TOLA_PER_OZ
         duty = duty_on_date(day, pc)
-        fp = fair_price(w_tola, duty)
-        prem = (row["price_per_tola"] - fp) / fp if fp and fp > 0 else None
+        freight, duty_npr, margin, fp = cost_breakdown(w_tola, duty)
+
+        extra_vs_world = actual - w_tola
+        gap_vs_fair = (actual - fp) if fp is not None else None
+        prem = (gap_vs_fair / fp) if fp and fp > 0 else None
 
         rows.append({
             "date": day.strftime("%Y-%m-%d"),
-            "actual_npr": row["price_per_tola"],
+            "actual_npr": actual,
             "world_usd_oz": row["usd_per_oz"],
             "usd_sell": row["usd_sell"],
             "world_tola_npr": round(w_tola, 2),
+            "freight_npr": round(freight, 2) if freight is not None else None,
+            "duty_npr": round(duty_npr, 2) if duty_npr is not None else None,
+            "margin_npr": round(margin, 2) if margin is not None else None,
             "fair_npr": round(fp, 2) if fp is not None else None,
+            "extra_vs_world_npr": round(extra_vs_world, 2),
+            "gap_vs_fair_npr": round(gap_vs_fair, 2) if gap_vs_fair is not None else None,
             "premium": round(prem, 6) if prem is not None else None,
             "duty_kind": duty["kind"] if duty is not None else None,
             "duty_value": duty["value"] if duty is not None else None,

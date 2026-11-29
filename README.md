@@ -76,7 +76,7 @@ goldprice/
 ├── build_db.py               # load the 4 raw CSVs into SQLite (data/db/gold.db)
 ├── analyse.py                # compute fair price, premium & yearly decomposition -> data/db/gold.db + CSV
 ├── agent.py                  # minimal OpenRouter free-model AI agent with 4 SQL tools
-├── app.py                    # 4-tab Streamlit + Plotly dashboard
+├── app.py                    # 5-tab Streamlit + Plotly dashboard (today, past day-wise, history, decomposition, agent)
 ├── requirements.txt
 └── README.md
 ```
