@@ -47,6 +47,13 @@ def format_duty(kind, value):
     return f"Rs {int(value):,} / 10g"
 
 
+def fmt_rs(val, signed=False):
+    if signed:
+        sign = "+" if val >= 0 else "-"
+        return f"{sign}Rs {abs(val):,.2f}"
+    return f"Rs {val:,.2f}"
+
+
 def active_quota_text(day, policy_df):
     """Return the NRB daily import quota in force on `day`, if known."""
     if policy_df.empty:
@@ -59,7 +66,7 @@ def active_quota_text(day, policy_df):
 
 
 def render_day_breakdown(row, policy_df, chart_key):
-    """Show headline metrics, detailed rupee breakdown table, and waterfall chart for one day."""
+    """Show headline metrics, detailed rupee breakdown table, and build-up charts for one day."""
     day_str = row["date"].strftime("%Y-%m-%d")
     actual = float(row["actual_npr"])
     w_tola = float(row["world_tola_npr"])
@@ -72,58 +79,99 @@ def render_day_breakdown(row, policy_df, chart_key):
     prem_pct = float(row["premium"]) * 100
     extra_pct = (extra_world / w_tola * 100) if w_tola else 0.0
 
+    # Keep values compact so st.metric never truncates them with "..."
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("FENEGOSIDA rate", f"Rs {actual:,.0f} / tola")
-    c2.metric("World base (W)", f"Rs {w_tola:,.0f} / tola")
+    c1.metric("FENEGOSIDA (Rs / tola)", f"Rs {actual:,.0f}")
+    c2.metric("World base (Rs / tola)", f"Rs {w_tola:,.0f}")
     c3.metric(
         "Total extra over world",
-        f"Rs {extra_world:+,.0f}",
+        f"{extra_world:+,.0f} Rs",
         delta=f"{extra_pct:+.1f}% vs world",
         delta_color="off",
     )
     c4.metric(
-        "Model fair price",
-        f"Rs {fair:,.0f} / tola",
+        "Model fair price (Rs / tola)",
+        f"Rs {fair:,.0f}",
         delta=f"{prem_pct:+.2f}% ({gap:+,.0f} Rs gap)",
         delta_color="inverse",
     )
 
     st.caption(
         f"Date: **{day_str}** · "
-        f"World gold: **\\${row['world_usd_oz']:,.2f}/oz** · "
+        f"World gold: **USD {row['world_usd_oz']:,.2f}/oz** · "
         f"NRB sell rate: **Rs {row['usd_sell']:,.2f}/USD** · "
         f"Customs duty: **{format_duty(row['duty_kind'], row['duty_value'])}** · "
         f"NRB quota: **{active_quota_text(row['date'], policy_df)}**"
     )
 
-    duty_label = (
-        f"Customs duty ({row['duty_value'] * 100:.0f}% of landed)"
+    duty_rule = (
+        f"{row['duty_value'] * 100:.0f}% of (World + Freight)"
         if row["duty_kind"] == "percent"
-        else f"Customs duty (Rs {int(row['duty_value']):,}/10g × 1.16638)"
+        else f"Rs {int(row['duty_value']):,}/10g × 1.16638"
     )
 
     breakdown_rows = [
-        {"Component": "1. World gold base (W)", "How calculated": f"${row['world_usd_oz']:,.2f} × Rs {row['usd_sell']:,.2f} × 11.6638 / 31.1035", "NPR / tola": f"Rs {w_tola:,.2f}", "Share of actual": f"{w_tola / actual * 100:.1f}%"},
-        {"Component": "2. Freight & insurance", "How calculated": "0.8% of world base", "NPR / tola": f"+ Rs {freight:,.2f}", "Share of actual": f"{freight / actual * 100:.1f}%"},
-        {"Component": f"3. {duty_label}", "How calculated": "Active Nepal Finance Act rate", "NPR / tola": f"+ Rs {duty:,.2f}", "Share of actual": f"{duty / actual * 100:.1f}%"},
-        {"Component": "4. Bank & dealer margin", "How calculated": "1.0% (0.5% bank + 0.5% dealer)", "NPR / tola": f"+ Rs {margin:,.2f}", "Share of actual": f"{margin / actual * 100:.1f}%"},
-        {"Component": "= Model fair price", "How calculated": "World + Freight + Duty + Margin", "NPR / tola": f"Rs {fair:,.2f}", "Share of actual": f"{fair / actual * 100:.1f}%"},
-        {"Component": "5. Leftover gap (Actual − Fair)", "How calculated": "Unexplained by fixed formula (quota / lag / market)", "NPR / tola": f"{gap:+,.2f}", "Share of actual": f"{gap / actual * 100:+.1f}%"},
-        {"Component": "= FENEGOSIDA actual rate", "How calculated": "Published Nepal daily fine-gold rate", "NPR / tola": f"Rs {actual:,.2f}", "Share of actual": "100.0%"},
-        {"Component": "Summary: Total extra over world", "How calculated": "Freight + Duty + Margin + Gap (Actual − W)", "NPR / tola": f"{extra_world:+,.2f}", "Share of actual": f"{extra_world / actual * 100:.1f}%"},
+        {
+            "Component": "1. World gold base (W)",
+            "Rule / calculation": f"USD {row['world_usd_oz']:,.2f} × Rs {row['usd_sell']:,.2f} × 11.6638 / 31.1035",
+            "NPR / tola": fmt_rs(w_tola),
+            "Share of actual": f"{w_tola / actual * 100:.1f}%",
+        },
+        {
+            "Component": "2. Freight & insurance",
+            "Rule / calculation": "0.8% of world base",
+            "NPR / tola": fmt_rs(freight, signed=True),
+            "Share of actual": f"{freight / actual * 100:.1f}%",
+        },
+        {
+            "Component": "3. Customs duty",
+            "Rule / calculation": duty_rule,
+            "NPR / tola": fmt_rs(duty, signed=True),
+            "Share of actual": f"{duty / actual * 100:.1f}%",
+        },
+        {
+            "Component": "4. Bank & dealer margin",
+            "Rule / calculation": "1.0% (0.5% bank + 0.5% dealer)",
+            "NPR / tola": fmt_rs(margin, signed=True),
+            "Share of actual": f"{margin / actual * 100:.1f}%",
+        },
+        {
+            "Component": "= Model fair price",
+            "Rule / calculation": "World + Freight + Duty + Margin",
+            "NPR / tola": fmt_rs(fair),
+            "Share of actual": f"{fair / actual * 100:.1f}%",
+        },
+        {
+            "Component": "5. Leftover gap (Actual − Fair)",
+            "Rule / calculation": "Unexplained by formula (quota / lag / market)",
+            "NPR / tola": fmt_rs(gap, signed=True),
+            "Share of actual": f"{gap / actual * 100:+.1f}%",
+        },
+        {
+            "Component": "= FENEGOSIDA actual rate",
+            "Rule / calculation": "Published Nepal daily fine-gold rate",
+            "NPR / tola": fmt_rs(actual),
+            "Share of actual": "100.0%",
+        },
+        {
+            "Component": "Summary: Total extra over world",
+            "Rule / calculation": "Freight + Duty + Margin + Gap (Actual − W)",
+            "NPR / tola": fmt_rs(extra_world, signed=True),
+            "Share of actual": f"{extra_world / actual * 100:.1f}%",
+        },
     ]
 
-    left, right = st.columns([1.15, 1])
-    with left:
-        st.subheader("Detailed rupee breakdown")
-        st.dataframe(pd.DataFrame(breakdown_rows), width="stretch", hide_index=True)
+    st.subheader("Detailed rupee breakdown")
+    st.dataframe(pd.DataFrame(breakdown_rows), width="stretch", hide_index=True)
 
-    with right:
-        st.subheader("Price build-up (NPR / tola)")
+    left, right = st.columns(2)
+    with left:
+        st.subheader("Full price build-up (NPR / tola)")
+        y_top = max(actual, fair, w_tola) * 1.18
         fig = go.Figure(go.Waterfall(
             orientation="v",
             measure=["absolute", "relative", "relative", "relative", "total", "relative", "total"],
-            x=["World base", "Freight 0.8%", "Duty", "Margin 1%", "Fair price", "Gap", "Actual"],
+            x=["World", "Freight", "Duty", "Margin", "Fair", "Gap", "Actual"],
             y=[w_tola, freight, duty, margin, 0, gap, 0],
             text=[
                 f"{w_tola:,.0f}",
@@ -135,12 +183,44 @@ def render_day_breakdown(row, policy_df, chart_key):
                 f"{actual:,.0f}",
             ],
             textposition="outside",
-            increasing={"marker": {"color": "#E53935"}},
+            cliponaxis=False,
+            increasing={"marker": {"color": "#1E88E5"}},
             decreasing={"marker": {"color": "#43A047"}},
             totals={"marker": {"color": "#FFB300"}},
         ))
-        fig.update_layout(yaxis_title="NPR per tola", showlegend=False, height=400)
-        st.plotly_chart(fig, width="stretch", key=chart_key)
+        fig.update_layout(
+            yaxis_title="NPR per tola",
+            yaxis={"range": [0, y_top]},
+            margin={"t": 35, "b": 30},
+            showlegend=False,
+            height=380,
+        )
+        st.plotly_chart(fig, width="stretch", key=f"{chart_key}_waterfall")
+
+    with right:
+        st.subheader("Extra cost layers only (NPR / tola)")
+        extra_labels = ["Freight (0.8%)", "Customs duty", "Margin (1.0%)", "Gap (Actual − Fair)"]
+        extra_vals = [freight, duty, margin, gap]
+        extra_colors = ["#42A5F5", "#EF5350", "#FFA726", "#66BB6A" if gap <= 0 else "#AB47BC"]
+        y_min = min(0.0, gap) * 1.35 if gap < 0 else 0.0
+        y_max = max(freight, duty, margin, gap, 1.0) * 1.22
+
+        fig_extra = go.Figure(go.Bar(
+            x=extra_labels,
+            y=extra_vals,
+            marker_color=extra_colors,
+            text=[f"{v:+,.0f} Rs" for v in extra_vals],
+            textposition="outside",
+            cliponaxis=False,
+        ))
+        fig_extra.update_layout(
+            yaxis_title="NPR per tola",
+            yaxis={"range": [y_min, y_max]},
+            margin={"t": 35, "b": 30},
+            showlegend=False,
+            height=380,
+        )
+        st.plotly_chart(fig_extra, width="stretch", key=f"{chart_key}_extras")
 
 
 st.sidebar.title("🪙 Nepal Gold Price")
@@ -184,7 +264,7 @@ with tab1:
     else:
         latest = valid.iloc[-1]
         st.header(f"Latest gold price breakdown ({latest['date'].strftime('%Y-%m-%d')})")
-        render_day_breakdown(latest, policy, chart_key="today_waterfall")
+        render_day_breakdown(latest, policy, chart_key="today")
         st.info(
             "A premium is **not** proof of overcharging — it reflects fixed assumptions "
             "(0.8% freight, 1.0% bank/dealer margin), import quotas, and cross-border "
@@ -218,7 +298,7 @@ with tab2:
     else:
         chosen_row = exact.iloc[0]
 
-    render_day_breakdown(chosen_row, policy, chart_key="past_waterfall")
+    render_day_breakdown(chosen_row, policy, chart_key="past")
 
     st.divider()
     st.subheader("All past daily prices (day by day)")
@@ -232,21 +312,38 @@ with tab2:
 
     display_df = pd.DataFrame({
         "Date": table_df["date"].dt.strftime("%Y-%m-%d"),
-        "FENEGOSIDA (Rs)": table_df["actual_npr"].round(0),
-        "World Base (Rs)": table_df["world_tola_npr"].round(0),
-        "Freight 0.8% (Rs)": table_df["freight_npr"].round(0),
-        "Duty (Rs)": table_df["duty_npr"].round(0),
-        "Margin 1% (Rs)": table_df["margin_npr"].round(0),
-        "Fair Price (Rs)": table_df["fair_npr"].round(0),
-        "Extra vs World (Rs)": table_df["extra_vs_world_npr"].round(0),
-        "Gap vs Fair (Rs)": table_df["gap_vs_fair_npr"].round(0),
+        "FENEGOSIDA (Rs)": table_df["actual_npr"].round(0).astype(int),
+        "World Base (Rs)": table_df["world_tola_npr"].round(0).astype(int),
+        "Freight (Rs)": table_df["freight_npr"].round(0).astype(int),
+        "Duty (Rs)": table_df["duty_npr"].round(0).astype(int),
+        "Margin (Rs)": table_df["margin_npr"].round(0).astype(int),
+        "Fair Price (Rs)": table_df["fair_npr"].round(0).astype(int),
+        "Extra vs World (Rs)": table_df["extra_vs_world_npr"].round(0).astype(int),
+        "Gap vs Fair (Rs)": table_df["gap_vs_fair_npr"].round(0).astype(int),
         "Premium (%)": (table_df["premium"] * 100).round(2),
         "Duty Rule": [format_duty(k, v) for k, v in zip(table_df["duty_kind"], table_df["duty_value"])],
         "World ($/oz)": table_df["world_usd_oz"].round(2),
         "NRB Sell": table_df["usd_sell"].round(2),
     })
 
-    st.dataframe(display_df, width="stretch", hide_index=True)
+    st.dataframe(
+        display_df,
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "FENEGOSIDA (Rs)": st.column_config.NumberColumn(format="localized"),
+            "World Base (Rs)": st.column_config.NumberColumn(format="localized"),
+            "Freight (Rs)": st.column_config.NumberColumn(format="localized"),
+            "Duty (Rs)": st.column_config.NumberColumn(format="localized"),
+            "Margin (Rs)": st.column_config.NumberColumn(format="localized"),
+            "Fair Price (Rs)": st.column_config.NumberColumn(format="localized"),
+            "Extra vs World (Rs)": st.column_config.NumberColumn(format="localized"),
+            "Gap vs Fair (Rs)": st.column_config.NumberColumn(format="localized"),
+            "Premium (%)": st.column_config.NumberColumn(format="%.2f%%"),
+            "World ($/oz)": st.column_config.NumberColumn(format="dollar"),
+            "NRB Sell": st.column_config.NumberColumn(format="%.2f"),
+        },
+    )
     col_f2.download_button(
         "Download filtered table (CSV)",
         data=display_df.to_csv(index=False).encode("utf-8"),
@@ -273,21 +370,24 @@ with tab3:
         labels={"premium": "Premium", "date": ""},
         color_discrete_sequence=["#FFB300"],
     )
-    fig.update_yaxes(tickformat=".0%")
+    fig.update_yaxes(tickformat=".1%")
 
     duty_changes = policy[policy["item"] == "customs_duty"] if not policy.empty else pd.DataFrame()
-    for _, row in duty_changes.iterrows():
+    duty_in_range = duty_changes[
+        (duty_changes["effective_date"].dt.year >= year_range[0])
+        & (duty_changes["effective_date"].dt.year <= year_range[1])
+    ]
+    for idx, (_, row) in enumerate(duty_in_range.iterrows()):
         d = row["effective_date"]
-        if year_range[0] <= d.year <= year_range[1]:
-            label = f"{row['value'] * 100:.0f}%" if row["kind"] == "percent" else f"Rs {int(row['value']):,}"
-            fig.add_vline(
-                x=d.timestamp() * 1000,
-                line_dash="dot",
-                line_color="red",
-                opacity=0.45,
-                annotation_text=label,
-                annotation_position="top right",
-            )
+        label = f"{row['value'] * 100:.0f}%" if row["kind"] == "percent" else f"Rs {int(row['value']):,}"
+        fig.add_vline(
+            x=d.timestamp() * 1000,
+            line_dash="dot",
+            line_color="red",
+            opacity=0.45,
+            annotation_text=label,
+            annotation_position="top right" if idx % 2 == 0 else "bottom right",
+        )
 
     st.plotly_chart(fig, width="stretch")
 
@@ -302,7 +402,7 @@ with tab3:
 
     if not policy.empty:
         with st.expander("View hand-built policy_changes table (with sources)"):
-            st.dataframe(policy, width="stretch")
+            st.dataframe(policy, width="stretch", hide_index=True)
 
 # ── Tab 4: World gold vs rupee decomposition ──────────────────────────────────
 with tab4:
@@ -321,6 +421,7 @@ with tab4:
                                   name="If only world gold changed", line={"color": "#43A047"}))
         fig3.add_trace(go.Scatter(x=decomp["year"], y=decomp["cf_fx_only"],
                                   name="If only FX rate changed", line={"color": "#1E88E5", "dash": "dash"}))
+        fig3.update_xaxes(dtick=1)
         fig3.update_layout(yaxis_title="NPR per tola (annual average)", legend={"orientation": "h"})
         st.plotly_chart(fig3, width="stretch")
 
