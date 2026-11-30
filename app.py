@@ -332,6 +332,19 @@ with tab1:
     else:
         latest = valid.iloc[-1]
         st.header(f"Latest gold price breakdown ({latest['date'].strftime('%Y-%m-%d')})")
+
+        # Tell the user when the newest FENEGOSIDA rate is not yet analysed
+        gold = load_table("gold_prices", date_cols=["date"], db_mtime=db_mtime)
+        if not gold.empty and gold["date"].max() > latest["date"]:
+            st.warning(
+                f"FENEGOSIDA has a rate for {gold['date'].max():%Y-%m-%d}, but the world gold "
+                "or NRB rate for it is not in the data yet, so the breakdown shows "
+                f"{latest['date']:%Y-%m-%d}. It updates after the daily refresh."
+            )
+        st.caption(
+            "World gold = previous day's New York close (FENEGOSIDA sets its rate "
+            "in the Nepal morning, before New York trades that day)."
+        )
         render_day_breakdown(
             latest,
             policy,
@@ -345,7 +358,7 @@ with tab1:
             "A premium is **not** proof of overcharging — it reflects fixed assumptions "
             "(0.8% freight, 1.0% bank/dealer margin), import quotas, and cross-border "
             "demand. Store-counter making charges (jyala/jarti) and 13% VAT on making "
-            "charges are outside this daily rate."
+            "charges are outside this daily rate. Not financial advice."
         )
 
 # ── Tab 2: Past day-wise lookup + full daily table ────────────────────────────
@@ -538,6 +551,10 @@ with tab5:
                 "or your environment to enable the agent. Charts above work without any key."
             )
         else:
+            st.caption(
+                "Try: *What is the latest gold price?* · *What was the premium on 2024-11-25?* · "
+                "*What was the average premium in 2020?* · *What customs duty applied on 2019-12-01?*"
+            )
             question = st.text_input(
                 "Ask a question:",
                 placeholder="e.g. What was the premium on 2024-11-25?",

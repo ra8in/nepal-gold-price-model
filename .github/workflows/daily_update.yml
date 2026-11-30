@@ -4,6 +4,8 @@ on:
   schedule:
     # 05:15 UTC = 11:00 AM Nepal Time (UTC+5:45, no DST)
     - cron: "15 5 * * *"
+    # Backup run 2 hours later, in case GitHub delays or skips the first one
+    - cron: "15 7 * * *"
   workflow_dispatch:
 
 permissions:

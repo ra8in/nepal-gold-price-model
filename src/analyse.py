@@ -8,6 +8,8 @@ Formula
 -------
     TOLA_PER_OZ = 11.6638 / 31.1035
     W = usd_per_oz * usd_sell * TOLA_PER_OZ
+    (usd_per_oz = previous day's close, because FENEGOSIDA sets its rate
+     in the Nepal morning, before New York trades that day)
 
     Flat-duty era (until May 2023):
         fair = ( W * (1 + FREIGHT) + 1.16638 * duty_per_10g ) * (1 + MARGIN)
@@ -78,6 +80,10 @@ def run():
     os.makedirs(DATA_DIR, exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     gp, fx, wg, pc = load_tables(conn)
+
+    # FENEGOSIDA sets the rate on a Nepal morning, before New York trades that day,
+    # so each Nepal date is matched with the PREVIOUS day's world close.
+    wg["date"] = wg["date"] + pd.Timedelta(days=1)
 
     # Inner join keeps only days where all three time series exist
     df = gp.merge(fx, on="date", how="inner").merge(wg, on="date", how="inner")

@@ -1,10 +1,11 @@
 """
 src/build_policy.py
 -------------------
-Builds the hand-curated policy_changes table from verified news sources
-and Nepal Finance Acts (customs duty, NRB import quota, and luxury tax).
+Builds the hand-curated policy_changes table from news sources and
+Nepal Finance Acts (customs duty, NRB import quota, and luxury tax).
 
-Every row includes a source URL so any number can be checked.
+Every row includes a source URL; rows still missing an exact article
+are marked UNCONFIRMED in the note.
 
 Run:    python src/build_policy.py
 Output: data/policy_changes.csv
@@ -25,16 +26,16 @@ DUTY = [
      "Opening rate (~Rs 2,682/tola / 1.16638); in force before Jan 2013"),
     ("2013-01-24", "flat_per_10g", 3000,
      "https://www.sharesansar.com/newsdetail/nrb-allows-registered-individual-traders-to-buy-one-kilogram-gold-a-day",
-     "Raised from Rs 2,682 to Rs 3,500/tola after India hiked duty 4%->6%"),
+     "Raised from Rs 2,682 to Rs 3,500/tola after India hiked duty 4%->6% (source covers the quota; duty article still to link)"),
     ("2013-09-13", "flat_per_10g", 5200,
      "https://newbusinessage.com",
-     "Cabinet +44%: Rs 3,000->5,200/10g to curb smuggling to India"),
+     "UNCONFIRMED (no article link yet; local price fell that day, so date/value doubtful). Cabinet +44%: Rs 3,000->5,200/10g to curb smuggling to India"),
     ("2015-07-16", "flat_per_10g", 4200,
      "https://kathmandupost.com",
-     "FY 2072/73 budget: Rs 1,000 cut after unsold bank stock built up"),
+     "UNCONFIRMED (no article link yet). FY 2072/73 budget: Rs 1,000 cut after unsold bank stock built up"),
     ("2017-07-16", "flat_per_10g", 4300,
      "https://nagariknetwork.com",
-     "FY 2074/75 Finance Act: small step-up Rs 4,200->4,300/10g"),
+     "UNCONFIRMED (no article link yet). FY 2074/75 Finance Act: small step-up Rs 4,200->4,300/10g"),
     ("2019-05-29", "flat_per_10g", 5000,
      "https://myrepublica.nagariknetwork.com/news/govt-ups-customs-duty-on-gold-by-rs-2-000-per-tola/",
      "FY 2076/77 budget announced; market repriced on announcement day"),
@@ -90,7 +91,7 @@ LUXURY = [
      "FY 2080/81: 2% luxury tax only above Rs 10 lakh at shop counter"),
     ("2025-07-16", "luxury_tax_percent", 0.02,
      "https://english.onlinekhabar.com/gold-and-silver-traders-stage-protest-against-luxury-tax-and-vat.html",
-     "FY 2082/83: threshold removed, suspended Jul 11 2025 after trader protests"),
+     "FY 2082/83: threshold removed (2% on all sales); protests and partial suspension reported from Jul 11 2025 until the Sep 2025 amendment"),
     ("2025-09-01", "luxury_tax_percent", 0.00,
      "https://ekantipur.com/business/2025/09/01/en/the-luxury-charge-in-gold-is-now-only-from-the-consumer-52-00.html",
      "Finance Act 2082 amended: collected once at consumer counter (0 in daily rate)"),

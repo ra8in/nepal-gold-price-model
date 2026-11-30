@@ -29,8 +29,8 @@ Data is collected directly from four public sources:
 |---|---|---|
 | Nepal daily gold rate | [FENEGOSIDA (`fenegosida.org`)](https://fenegosida.org/history) | `fetchers/fenegosida.py` queries FENEGOSIDA's public monthly history endpoint (`api.fenegosida.org`) from March 2013 onward, saves monthly JSON files under `data/raw/fenegosida/`, and extracts daily fine gold (Chhapawal) per tola. |
 | USD/NPR exchange rate | [NRB Forex API v1](https://www.nrb.org.np/api/forex/v1/) | `fetchers/nrb_exchange_rate.py` downloads daily USD buying and selling rates from 2013 onward (`per_page=100`, no API key needed). |
-| World gold price | Yahoo Finance (`GC=F`) | `fetchers/world_gold.py` downloads daily COMEX Gold Futures close prices (USD/oz) as a free proxy for the LBMA PM Fix and forward-fills weekend/holiday gaps. |
-| Policy changes | Nepal budgets & news reports | `src/build_policy.py` builds 23 verified rows covering customs duty (12 rows), NRB daily import quotas (7 rows), and luxury tax (4 rows), each with a source URL. |
+| World gold price | Yahoo Finance (`GC=F`) | `fetchers/world_gold.py` downloads daily COMEX Gold Futures close prices (USD/oz) as a free proxy for the LBMA PM Fix and forward-fills weekend/holiday gaps. The analysis matches each Nepal date with the **previous day's** close, because FENEGOSIDA sets its rate in the Nepal morning, before New York trades that day. |
+| Policy changes | Nepal budgets & news reports | `src/build_policy.py` builds 23 hand-built rows covering customs duty (12 rows), NRB daily import quotas (7 rows), and luxury tax (4 rows), each with a source URL. Rows still missing an exact article are marked `UNCONFIRMED` in the note. |
 
 ---
 
@@ -40,6 +40,7 @@ Data is collected directly from four public sources:
 TOLA_PER_OZ = 11.6638 / 31.1035        # 1 tola = 11.6638 g, 1 troy oz = 31.1035 g
 
 W = usd_per_oz × usd_sell × TOLA_PER_OZ   # world gold price in NPR per tola
+                                          # (usd_per_oz = previous day's close)
 
 # Until May 2023 (flat duty in NPR per 10 g)
 fair = ( W × 1.008 + 1.16638 × duty_per_10g ) × 1.010
@@ -53,6 +54,12 @@ premium = (actual - fair) / fair
 **Fixed assumptions** (kept constant so changes in the premium come from the data, not tuning):
 - Freight, insurance & local handling = `0.8%`
 - Bank + dealer margin = `1.0%` (`0.5%` bank + `0.5%` dealer, consistent with NRB's 1% bank cap)
+
+**Reading the premium:** the average premium comes out slightly negative (about −0.5%). That says more about the assumptions than about dealers: COMEX futures (`GC=F`) usually trade a little above spot, and the 0.8% + 1.0% costs are fixed estimates, not calibrated. So the **level** of the premium is approximate; the **changes** over time (around duty changes, quota cuts and festivals) are the useful signal.
+
+**What the model leaves out:** FENEGOSIDA's committee sets the rate around 10:30 AM using the live Kitco price, and reportedly weights the international price 75% and the Indian market price 25%. This model uses 100% international and a daily close, so part of the premium is the India effect and intraday movement.
+
+**Policy rows used in the formula:** only customs duty. Import quotas and luxury tax are kept in `policy_changes` and shown in the app for context, but are not part of the fair price.
 
 ---
 
@@ -132,6 +139,8 @@ streamlit run app.py
 - Retail making charges (*jyala*), wastage (*jarti*), and 13% VAT on making charges (paid at the shop counter, outside the daily rate)
 - Daily Indian retail prices (discussed as policy context for duty changes, not modelled)
 - Price forecasting
+
+> This project is for learning and analysis only. **Not financial advice.**
 
 ---
 
