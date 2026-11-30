@@ -555,12 +555,26 @@ with tab5:
                 "Try: *What is the latest gold price?* · *What was the premium on 2024-11-25?* · "
                 "*What was the average premium in 2020?* · *What customs duty applied on 2019-12-01?*"
             )
-            question = st.text_input(
-                "Ask a question:",
-                placeholder="e.g. What was the premium on 2024-11-25?",
-            )
-            if st.button("Ask") and question:
+
+            if "agent_history" not in st.session_state:
+                st.session_state.agent_history = []  # list of {"q": ..., "a": ...}
+
+            # show history freely — no box, messages just flow on the page
+            if st.session_state.agent_history:
+                for turn in st.session_state.agent_history:
+                    with st.chat_message("user"):
+                        st.markdown(turn["q"])
+                    with st.chat_message("assistant"):
+                        st.markdown(turn["a"])
+
+            # input bar sits right below the chat box
+            question = st.chat_input("Ask a question about Nepal gold prices…")
+            if question:
+                st.session_state.agent_history.append({"q": question, "a": "…"})
                 with st.spinner("Querying database…"):
-                    st.markdown(f"**Answer:** {ag.ask(question, api_key)}")
+                    answer = ag.ask(question, api_key)
+                st.session_state.agent_history[-1]["a"] = answer
+                st.rerun()
+
     except ImportError:
         st.info("src/agent.py not found — agent tab disabled.")
